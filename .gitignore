@@ -15,3 +15,6 @@ shots/
 node_modules/
 *.log
 .DS_Store
+
+# local overrides
+docker-compose.override.yml
