@@ -1270,7 +1270,9 @@ select:focus-visible {
 .sb-left b { color: var(--pink); }
 
 @media (max-width: 960px) {
-  .shell { grid-template-columns: 1fr; }
+  /* .shell må ikke lage egen stacking-kontekst på mobil, ellers havner sidemenyen under .backdrop */
+  .shell { grid-template-columns: 1fr; z-index: auto; }
+  .mascot-bg { z-index: -1; }
   .mob-bar { display: flex; }
   .close-btn { display: grid; place-items: center; }
   .sidebar {
