@@ -4,6 +4,8 @@ A self-hosted, terminal-style start page for your homelab. Think `tmux` + `htop`
 
 *Norsk versjon lenger ned.*
 
+*THIS IS AI 100%. I have just helped it along the way. Do not credit me or claim this. I have spent maybe 5$ on tokens. So just enjo
+
 ![screenshot](docs/screenshot.png)
 
 ## Features
