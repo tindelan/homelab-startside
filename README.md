@@ -4,7 +4,7 @@ A self-hosted, terminal-style start page for your homelab. Think `tmux` + `htop`
 
 *Norsk versjon lenger ned.*
 
-*THIS IS AI 100%. I have just helped it along the way. Do not credit me or claim this. I have spent maybe 5$ on tokens. So just enjo
+*THIS IS AI 100%. I have just helped it along the way. Do not credit me or claim this. I have spent maybe 5$ on tokens. So just enjoy!*
 
 ![screenshot](docs/screenshot.png)
 
@@ -84,6 +84,18 @@ docker run --rm -v homelab-startside_startside_data:/data:ro -v "$PWD":/backup a
 
 Check the exact volume name with `docker volume ls`.
 
+## Built by AI
+
+This project was built entirely by three AI agents working together:
+
+- **Claude** (Claude Code by Anthropic), the lead. It planned the work, reviewed it and published it.
+- **Google Antigravity agent 1**, the builder.
+- **Google Antigravity agent 2**, which did quality and security testing.
+
+A human only decided what to build and said yes or no along the way.
+
+**Want to make it your own?** Paste [`AI-BRIEFING.md`](AI-BRIEFING.md) into your own AI assistant. It explains how the project is put together, the security rules to keep, and how to add your own services.
+
 ## License
 
 Public domain ([The Unlicense](LICENSE)). Do whatever you want with it.
@@ -105,5 +117,7 @@ En selvhostet startside for hjemmeserveren, med terminal-utseende:
 4. Velg norsk språk under **Admin → Generelt**.
 
 Nøkler lagres bare på serveren og vises aldri igjen i nettleseren.
+
+Bygget 100 % av AI (Claude Code + to Google Antigravity-agenter). Vil du tilpasse den? Lim inn `AI-BRIEFING.md` i din egen AI-assistent.
 
 Lisens: offentlig eiendom (Unlicense). Gjør hva du vil med den.
