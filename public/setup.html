@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0912">
+  <title data-i18n="setup.title">First-time setup · Startpage</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/login.css">
+</head>
+<body>
+  <main class="login-card">
+    <header class="card-head">
+      <div class="head-flex">
+        <div>
+          <div class="prompt">
+            <span class="u">setup</span>@<span class="h">homelab</span>:<span class="p">~</span>$ init-admin
+          </div>
+          <h1 data-i18n="setup.heading">First-time setup</h1>
+          <p class="sub" data-i18n="setup.sub">No admin password has been set yet.</p>
+        </div>
+        <pre class="mascot-mini" aria-hidden="true">  ___________
+ / ~  ~  ~  /|
+/__________/ |
+| (^)  (^) | /
+|   \__/   |/
+'----------'</pre>
+      </div>
+    </header>
+
+    <section class="login-form">
+      <p class="setup-p" data-i18n="setup.desc1">
+        For security reasons there is no open registration in the browser. Set the admin password directly on the server:
+      </p>
+      <pre class="setup-cmd">docker compose exec startside node set-password.js</pre>
+      <p class="setup-p" data-i18n="setup.desc2">
+        The password is stored only as an encrypted scrypt hash in the data volume. Reload this page once done.
+      </p>
+      <a class="submit-btn setup-link" href="/login" data-i18n="setup.reload">↻ Reload page</a>
+    </section>
+
+    <footer class="card-foot" data-i18n="setup.foot">
+      Default username is admin (or pass --user &lt;name&gt;).
+    </footer>
+  </main>
+  <script src="/i18n.js" defer></script>
+  <script src="/login.js" defer></script>
+</body>
+</html>

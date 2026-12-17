@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+PLAN.md
+LES-MEG.md
+README.md
+LICENSE
+docker-compose.example.yml
+SKISSE-B.html
+shots
+node_modules

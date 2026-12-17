@@ -1,0 +1,17 @@
+# secrets and local data – never commit
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.json.tmp
+*.tmp
+
+# local notes and test output
+PLAN.md
+LES-MEG.md
+SKISSE-B.html
+shots/
+node_modules/
+*.log
+.DS_Store

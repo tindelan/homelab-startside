@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0912">
+  <title data-i18n="admin.title">Admin · Startpage</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="top-left">
+        <a class="back-btn" href="/" data-i18n="admin.back">← Back</a>
+        <div class="prompt">
+          <span class="u" id="admUser">admin</span>@<span class="h" id="admHost">homelab</span>:<span class="p">~/admin</span>$
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="save-toast" id="toast" role="status"></span>
+        <button class="logout-btn" id="logoutBtn" type="button" disabled data-i18n="nav.logout">$ log out</button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Admin sections">
+      <button class="tab-btn active" type="button" data-tab="services" data-i18n="admin.tabServices">Services</button>
+      <button class="tab-btn" type="button" data-tab="general" data-i18n="admin.tabGeneral">General</button>
+      <button class="tab-btn" type="button" data-tab="account" data-i18n="admin.tabAccount">Account &amp; sessions</button>
+      <button class="tab-btn" type="button" data-tab="backup" data-i18n="admin.tabBackup">Backup</button>
+    </nav>
+
+    <!-- Section 1: Services -->
+    <section class="tab-panel" id="tab-services">
+      <div class="intro-bar">
+        <span data-i18n="admin.secretsBanner">Secrets are write-only and are never sent back to the browser. Disabled services are hidden from the dashboard.</span>
+      </div>
+      <div class="svc-grid" id="svcList">
+        <div class="muted" data-i18n="nav.loading">loading …</div>
+      </div>
+    </section>
+
+    <!-- Section 2: General -->
+    <section class="tab-panel" id="tab-general" hidden>
+      <article class="card">
+        <div class="card-head" data-i18n="admin.generalHead">General settings</div>
+        <form id="generalForm" class="form-grid" novalidate>
+          <div class="field">
+            <label for="gSiteTitle" data-i18n="admin.siteTitle">Page title</label>
+            <input id="gSiteTitle" type="text" maxlength="48" required>
+          </div>
+          <div class="field">
+            <label for="gPromptHost" data-i18n="admin.promptHost">Prompt hostname (e.g. homelab)</label>
+            <input id="gPromptHost" type="text" maxlength="32" required>
+          </div>
+          <div class="field">
+            <label for="gLanHost" data-i18n="admin.lanHost">LAN host (IP or hostname)</label>
+            <input id="gLanHost" type="text" maxlength="120" placeholder="192.168.1.10">
+          </div>
+          <div class="field">
+            <label for="gTsHost" data-i18n="admin.tsHost">Tailscale host (optional)</label>
+            <input id="gTsHost" type="text" maxlength="120" placeholder="100.64.0.10">
+          </div>
+          <div class="field">
+            <label for="gWeatherPlace" data-i18n="admin.weatherPlace">Weather location name (empty = off)</label>
+            <input id="gWeatherPlace" type="text" maxlength="48" placeholder="Oslo">
+          </div>
+          <div class="field">
+            <label for="gPriceZone" data-i18n="admin.priceZone">Norway electricity zone (NO1–NO5)</label>
+            <select id="gPriceZone">
+              <option value="" data-i18n="admin.priceOff">Disabled</option>
+              <option value="NO1">NO1 (East)</option>
+              <option value="NO2">NO2 (South)</option>
+              <option value="NO3">NO3 (Central)</option>
+              <option value="NO4">NO4 (North)</option>
+              <option value="NO5">NO5 (West)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gWeatherLat" data-i18n="admin.weatherLat">Latitude (rounded to 2 decimals)</label>
+            <input id="gWeatherLat" type="number" step="0.01" min="-90" max="90" placeholder="59.91">
+          </div>
+          <div class="field">
+            <label for="gWeatherLon" data-i18n="admin.weatherLon">Longitude (rounded to 2 decimals)</label>
+            <input id="gWeatherLon" type="number" step="0.01" min="-180" max="180" placeholder="10.75">
+          </div>
+          <div class="field">
+            <label for="gRefreshSec" data-i18n="admin.refreshSec">Refresh interval (10–300 sec)</label>
+            <input id="gRefreshSec" type="number" min="10" max="300" step="5" required>
+          </div>
+          <div class="field">
+            <label for="gLanguage" data-i18n="admin.language">Language</label>
+            <select id="gLanguage">
+              <option value="en">English</option>
+              <option value="no">Norsk</option>
+            </select>
+          </div>
+          <div class="form-msg" id="generalMsg" hidden></div>
+          <div class="form-actions">
+            <button class="btn-primary" id="generalSaveBtn" type="submit" data-i18n="admin.saveGeneral">Save general</button>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- Section 3: Account & sessions -->
+    <section class="tab-panel" id="tab-account" hidden>
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head" data-i18n="admin.pwHead">Change admin password</div>
+          <form id="pwForm" class="form-stack" novalidate>
+            <div class="field">
+              <label for="pwCurrent" data-i18n="admin.pwCurrent">Current password</label>
+              <input id="pwCurrent" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+              <label for="pwNew" data-i18n="admin.pwNew">New password (min 10 chars)</label>
+              <input id="pwNew" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+            </div>
+            <div class="field">
+              <label for="pwConfirm" data-i18n="admin.pwConfirm">Repeat new password</label>
+              <input id="pwConfirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+            </div>
+            <div class="form-msg" id="pwMsg" hidden></div>
+            <div class="form-actions">
+              <button class="btn-primary" id="pwSaveBtn" type="submit" data-i18n="admin.pwBtn">Change password</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card-head" data-i18n="admin.sessionsHead">Active sessions</div>
+          <div class="form-stack">
+            <p class="muted"><span data-i18n="admin.sessionsCount">Active sessions right now: </span><b class="cyan-txt" id="sessionCount">-</b></p>
+            <p class="muted" data-i18n="admin.sessionsDesc">Signs out all other browsers and phones without signing out this device.</p>
+            <div class="form-msg" id="sessMsg" hidden></div>
+            <div class="form-actions">
+              <button class="btn-danger" id="logoutOthersBtn" type="button" data-i18n="admin.logoutOthers">Sign out all other sessions</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 4: Backup -->
+    <section class="tab-panel" id="tab-backup" hidden>
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head" data-i18n="admin.exportHead">Export settings and links</div>
+          <div class="form-stack">
+            <p class="muted" data-i18n="admin.exportDesc">Downloads a JSON file with general settings, service URLs, sidebar links and HA choices. API keys and passwords are never exported.</p>
+            <div class="form-actions">
+              <button class="btn-primary" id="exportBtn" type="button" data-i18n="admin.exportBtn">↓ Download backup (.json)</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head" data-i18n="admin.importHead">Import backup</div>
+          <div class="form-stack">
+            <p class="muted" data-i18n="admin.importDesc">Select a previously exported JSON file. Existing saved API keys and passwords remain untouched.</p>
+            <input id="importFile" class="file-input" type="file" accept="application/json,.json">
+            <div class="form-msg" id="importMsg" hidden></div>
+            <div class="form-actions">
+              <button class="btn-danger" id="importBtn" type="button" disabled data-i18n="admin.importBtn">↑ Import selected file</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <script src="/i18n.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0912">
+  <title data-i18n="login.title">Sign in · Startpage</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/login.css">
+</head>
+<body>
+  <main class="login-card">
+    <header class="card-head">
+      <div class="head-flex">
+        <div>
+          <div class="prompt">
+            <span class="u">auth</span>@<span class="h">homelab</span>:<span class="p">~</span>$ ssh-login
+          </div>
+          <h1 data-i18n="login.heading">Homelab Startpage</h1>
+          <p class="sub" data-i18n="login.sub">Sign in to open services and live overview.</p>
+        </div>
+        <pre class="mascot-mini" aria-hidden="true">  ___________
+ / ~  ~  ~  /|
+/__________/ |
+| (^)  (^) | /
+|   \__/   |/
+'----------'</pre>
+      </div>
+    </header>
+
+    <form id="loginForm" class="login-form" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="username" data-i18n="login.username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password" data-i18n="login.password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="errorBox" class="error-box" role="alert" hidden></div>
+      <button id="submitBtn" type="submit" class="submit-btn" data-i18n="login.submit">$ sign in →</button>
+    </form>
+
+    <footer class="card-foot" data-i18n="login.foot">
+      First time or forgot password? Run set-password.js on the server.
+    </footer>
+  </main>
+  <script src="/i18n.js" defer></script>
+  <script src="/login.js" defer></script>
+</body>
+</html>

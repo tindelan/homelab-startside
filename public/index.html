@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0912">
+  <title>Homelab Startpage</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <pre class="mascot-bg" aria-hidden="true">        ___________________
+      /  ~   ~   ~   ~    /|
+     /___________________/ |
+    |                   |  |
+   \|    ( ^ )   ( ^ )  | /|
+    |       \____/      |/ |
+    |    _         _    | /
+    |___(_)_______(_)___|/
+      \_______________/</pre>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="mob-bar">
+    <button class="menu-btn" id="openSide" type="button" data-i18n="nav.services">☰ ~/services</button>
+    <span class="mob-host" id="mobHost">homelab</span>
+    <span class="mob-clock" id="mobClock">--:--</span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Services and system status">
+      <div class="side-head">
+        <div>
+          <div class="side-title"><span id="sideUser">admin</span>@<span id="sideHost">homelab</span></div>
+          <div class="side-sub" id="sideCount">~/services/</div>
+        </div>
+        <div class="side-head-actions">
+          <button class="edit-toggle" id="editToggleBtn" type="button" aria-pressed="false" data-i18n="nav.edit">✎ Edit</button>
+          <button class="close-btn" id="closeSide" type="button" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="side-ctrl">
+        <div class="net-switch" role="group" aria-label="Network mode">
+          <button class="net-btn" type="button" id="netLanBtn" data-net="lan">LAN</button>
+          <button class="net-btn" type="button" id="netTsBtn" data-net="ts">Tailscale</button>
+        </div>
+        <input class="side-search" id="sideSearch" type="search" placeholder="/filter …" data-i18n-placeholder="nav.filterPlaceholder" aria-label="Filter services">
+      </div>
+
+      <div class="edit-toolbar" id="editToolbar" hidden>
+        <button class="tool-btn tool-cyan" id="addLinkBtn" type="button" data-i18n="nav.addLink">+ New link</button>
+        <button class="tool-btn tool-purple" id="addGroupBtn" type="button" data-i18n="nav.addGroup">+ New group</button>
+      </div>
+
+      <nav class="tree" id="treeNav" aria-label="Service links"></nav>
+
+      <div class="htop-box" aria-label="System status">
+        <div class="htop-head">
+          <span id="htopTitle">htop :: homelab</span>
+          <span class="ok-txt" id="htopBadge">…</span>
+        </div>
+        <div class="h-row">
+          <span>CPU</span>
+          <div class="h-bar"><i class="bar-cyan w-0" id="cpuBar"></i></div>
+          <span class="h-val" id="cpuVal">--%</span>
+        </div>
+        <div class="h-row">
+          <span>RAM</span>
+          <div class="h-bar"><i class="bar-purple w-0" id="ramBar"></i></div>
+          <span class="h-val" id="ramVal">--</span>
+        </div>
+        <div class="h-row">
+          <span>DISK</span>
+          <div class="h-bar"><i class="bar-pink w-0" id="diskBar"></i></div>
+          <span class="h-val" id="diskVal">--%</span>
+        </div>
+        <div class="htop-meta" id="htopMeta">uptime: --</div>
+        <div class="side-foot-btns">
+          <a class="admin-btn" href="/admin" data-i18n="nav.admin">⚙ Admin</a>
+          <button class="logout-btn" id="logoutBtn" type="button" disabled data-i18n="nav.logout">$ log out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="head-strip">
+        <div class="head-left">
+          <div class="cmd-echo" id="cmdEcho">$ status --host=homelab</div>
+          <button class="refresh-btn" id="refreshBtn" type="button" data-i18n="nav.refresh">↻ Refresh</button>
+        </div>
+        <div class="clock-pill">
+          <span class="date-sub" id="dateSub">--</span>
+          <span class="clock-big" id="clockBig">--:--:--</span>
+        </div>
+      </header>
+
+      <!-- Row 1: Electricity + Weather -->
+      <section class="grid-2" id="rowTop">
+        <article class="panel panel-amber" id="powerPanel">
+          <div class="p-head">
+            <span id="powerTitle" data-i18n="card.powerDefaultTitle">⚡ Electricity price</span>
+            <span class="sub" id="powerSub">hvakosterstrommen.no</span>
+          </div>
+          <div class="p-body" id="powerBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </article>
+
+        <article class="panel panel-cyan" id="weatherPanel">
+          <div class="p-head">
+            <span id="weatherTitle" data-i18n="card.weatherDefaultTitle">☁ Weather</span>
+            <span class="sub" id="weatherSub">MET / Yr</span>
+          </div>
+          <div class="p-body" id="weatherBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Row 2: Home Assistant + qBittorrent -->
+      <section class="grid-2" id="rowMid1">
+        <article class="panel panel-pink" id="haPanel">
+          <div class="p-head">
+            <a class="p-head-link" id="haCard" href="#" target="_blank" rel="noopener noreferrer"><span data-i18n="card.haTitle">⌂ Home Assistant</span> <span class="open-hint">↗</span></a>
+            <div class="p-head-right">
+              <span class="sub" id="haStatus">…</span>
+              <button class="mini-btn" id="haConfigBtn" type="button" title="Configure Home Assistant">⚙</button>
+            </div>
+          </div>
+          <div class="p-body" id="haBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </article>
+
+        <a class="panel panel-pink card-link" id="qbitCard" href="#" target="_blank" rel="noopener noreferrer">
+          <div class="p-head">
+            <span><span data-i18n="card.qbitTitle">↓ qBittorrent</span> <span class="open-hint">↗</span></span>
+            <span class="sub" id="qbitStatus">…</span>
+          </div>
+          <div class="p-body" id="qbitBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </a>
+      </section>
+
+      <!-- Row 3: Media + *arr -->
+      <section class="grid-2" id="rowMid2">
+        <article class="panel panel-purple" id="mediaPanel">
+          <div class="p-head">
+            <span data-i18n="card.mediaTitle">▶ Plex · Jellyfin · Overseerr</span>
+            <span class="sub" id="mediaStatus">…</span>
+          </div>
+          <div class="p-body" id="mediaBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </article>
+
+        <article class="panel panel-cyan" id="arrPanel">
+          <div class="p-head">
+            <span data-i18n="card.arrTitle">≡ Sonarr · Radarr · Jackett</span>
+            <span class="sub" id="arrStatus">…</span>
+          </div>
+          <div class="p-body" id="arrBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Row 4: Optional Custom Service + Portainer -->
+      <section class="grid-bottom" id="rowBottom">
+        <a class="panel panel-pink card-link" id="customCard" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <div class="p-head">
+            <span>● <span id="customTitle">Custom Service</span> <span class="open-hint">↗</span></span>
+            <span class="sub" id="customStatus">…</span>
+          </div>
+          <div class="p-body" id="customBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </a>
+
+        <a class="panel panel-green card-link" id="portainerCard" href="#" target="_blank" rel="noopener noreferrer">
+          <div class="p-head">
+            <span><span data-i18n="card.portainerTitle">▣ Portainer · containers</span> <span class="open-hint">↗</span></span>
+            <span class="sub" id="portainerStatus">…</span>
+          </div>
+          <div class="p-body" id="portainerBody">
+            <div class="muted" data-i18n="nav.loading">loading …</div>
+          </div>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Add / edit link -->
+  <div class="modal-backdrop" id="linkModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
+      <div class="modal-head">
+        <span id="linkModalTitle" data-i18n="modal.newLink">+ New link</span>
+        <button class="icon-btn" type="button" data-close-modal="linkModal" aria-label="Close">✕</button>
+      </div>
+      <form id="linkForm" class="modal-form" novalidate>
+        <div class="m-field">
+          <label for="fGroup" data-i18n="modal.group">Group</label>
+          <select id="fGroup" name="groupId" required></select>
+        </div>
+        <div class="m-field">
+          <label for="fTitle" data-i18n="modal.name">Name</label>
+          <input id="fTitle" name="title" type="text" maxlength="48" placeholder="Plex" required>
+        </div>
+        <div class="m-field">
+          <label for="fUrl" data-i18n="modal.url">Address (http:// or https://)</label>
+          <input id="fUrl" name="url" type="url" maxlength="512" placeholder="http://192.168.1.10:32400" required>
+        </div>
+        <div class="m-field">
+          <label for="fTsUrl" data-i18n="modal.tsUrl">Tailscale address (optional)</label>
+          <input id="fTsUrl" name="tsUrl" type="url" maxlength="512" placeholder="http://100.64.0.10:32400">
+          <span class="m-help" data-i18n="modal.tsHelp">Links to LAN host switch automatically to Tailscale when away.</span>
+        </div>
+        <div class="m-field">
+          <label for="fNote" data-i18n="modal.note">Short right-side text (optional)</label>
+          <input id="fNote" name="note" type="text" maxlength="40" placeholder=":32400">
+        </div>
+        <div class="m-field">
+          <span class="m-label" data-i18n="modal.color">Accent color</span>
+          <div class="color-picker" id="colorPicker" role="radiogroup" aria-label="Color">
+            <button type="button" class="color-chip c-cyan active" data-color="cyan">cyan</button>
+            <button type="button" class="color-chip c-pink" data-color="pink">pink</button>
+            <button type="button" class="color-chip c-purple" data-color="purple">purple</button>
+            <button type="button" class="color-chip c-green" data-color="green">green</button>
+            <button type="button" class="color-chip c-amber" data-color="amber">amber</button>
+          </div>
+        </div>
+        <div class="m-error" id="linkError" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-muted" data-close-modal="linkModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="linkSaveBtn" data-i18n="modal.saveLink">Save link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / rename group -->
+  <div class="modal-backdrop" id="groupModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+      <div class="modal-head">
+        <span id="groupModalTitle" data-i18n="modal.newGroup">+ New group</span>
+        <button class="icon-btn" type="button" data-close-modal="groupModal" aria-label="Close">✕</button>
+      </div>
+      <form id="groupForm" class="modal-form" novalidate>
+        <div class="m-field">
+          <label for="fGroupName" data-i18n="modal.groupName">Group name</label>
+          <input id="fGroupName" name="name" type="text" maxlength="40" placeholder="media" required>
+        </div>
+        <div class="m-error" id="groupError" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-muted" data-close-modal="groupModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="groupSaveBtn" data-i18n="modal.saveGroup">Save group</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Home Assistant config -->
+  <div class="modal-backdrop" id="haModal" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="haModalTitle">
+      <div class="modal-head">
+        <span id="haModalTitle" data-i18n="modal.haTitle">⚙ Home Assistant · display (ha.json)</span>
+        <button class="icon-btn" type="button" data-close-modal="haModal" aria-label="Close">✕</button>
+      </div>
+      <form id="haForm" class="modal-form" novalidate>
+        <div class="m-field">
+          <span class="m-label" data-i18n="modal.haPersons">People to display</span>
+          <div class="check-list" id="haPersonList"></div>
+        </div>
+        <div class="m-field">
+          <label for="haIndoorSel" data-i18n="modal.haIndoor">Indoor temperature</label>
+          <select id="haIndoorSel"></select>
+        </div>
+        <div class="m-field">
+          <label for="haOutdoorSel" data-i18n="modal.haOutdoor">Outdoor temperature</label>
+          <select id="haOutdoorSel"></select>
+        </div>
+        <div class="m-field">
+          <label for="haPowerSel" data-i18n="modal.haPower">Power usage (optional)</label>
+          <select id="haPowerSel"></select>
+        </div>
+        <div class="m-field">
+          <span class="m-label" data-i18n="modal.haLights">Lights with toggle switches (max 8 – only selected lights can be controlled)</span>
+          <div class="check-list check-scroll" id="haLightList"></div>
+        </div>
+        <div class="m-error" id="haError" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-muted" data-close-modal="haModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" class="btn-primary" id="haSaveBtn" data-i18n="modal.save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm delete -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <span id="confirmTitle" data-i18n="modal.confirmDelete">Confirm deletion</span>
+        <button class="icon-btn" type="button" data-close-modal="confirmModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-form">
+        <p class="confirm-text" id="confirmText"></p>
+        <div class="m-error" id="confirmError" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-muted" data-close-modal="confirmModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="button" class="btn-danger" id="confirmDeleteBtn" data-i18n="modal.delete">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="status-bar">
+    <div class="sb-left"><b id="sbHost">[0] homelab</b> · <span id="sbMeta">ready</span></div>
+    <div class="sb-right" id="statusRight">…</div>
+  </footer>
+
+  <script src="/i18n.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
