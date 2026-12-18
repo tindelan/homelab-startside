@@ -5,7 +5,11 @@
     csrfToken: '',
     username: '',
     settings: null,
-    pendingImportJson: null
+    pendingImportJson: null,
+    panelConfig: null,
+    panelDevices: [],
+    panelEntities: {},
+    editingTileIndex: -1
   };
 
   function el(tag, className, text) {
@@ -57,6 +61,9 @@
       const target = btn.dataset.tab;
       tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
       tabPanels.forEach((p) => { p.hidden = p.id !== 'tab-' + target; });
+      if (target === 'panel') {
+        loadPanelAdmin();
+      }
     });
   });
 
@@ -340,6 +347,7 @@
       }
       populateGeneral();
       renderServices();
+      if (state.panelConfig) renderPanelAll();
       showFormMsg(msg, true, t('admin.generalSaved'));
       showToast('OK');
     } catch (err) {
@@ -437,6 +445,7 @@
       }
       renderServices();
       populateGeneral();
+      loadPanelAdmin();
       state.pendingImportJson = null;
       importFile.value = '';
       showFormMsg(importMsg, true, t('admin.importDone'));
@@ -444,6 +453,478 @@
     } catch (err) {
       showFormMsg(importMsg, false, err.message);
       importBtn.disabled = false;
+    }
+  });
+
+  // ---------- Wall Panel Admin ----------
+  const PANEL_DOMAIN_FOR_TYPE = {
+    alarm: 'alarm_control_panel',
+    lock: 'lock',
+    light: 'light',
+    all_lights_off: 'all',
+    input_boolean: 'input_boolean',
+    button: 'button',
+    script: 'script',
+    media_player: 'media_player'
+  };
+
+  const PANEL_DEFAULT_ICON = {
+    alarm: '!',
+    lock: '◎',
+    light: '☀',
+    all_lights_off: '■',
+    input_boolean: '◆',
+    button: '►',
+    script: '♪',
+    media_player: '♪'
+  };
+
+  const pNewDeviceName = document.getElementById('pNewDeviceName');
+  const pCreateCodeBtn = document.getElementById('pCreateCodeBtn');
+  const pCodeResult = document.getElementById('pCodeResult');
+  const pCodeDigits = document.getElementById('pCodeDigits');
+  const pCodeMeta = document.getElementById('pCodeMeta');
+  const pPairMsg = document.getElementById('pPairMsg');
+  const pDevicesList = document.getElementById('pDevicesList');
+
+  const pTitle = document.getElementById('pTitle');
+  const pAllowTailscale = document.getElementById('pAllowTailscale');
+  const pSectionsList = document.getElementById('pSectionsList');
+  const pNewSecLabel = document.getElementById('pNewSecLabel');
+  const pAddSecBtn = document.getElementById('pAddSecBtn');
+
+  const pSaveAllBtn = document.getElementById('pSaveAllBtn');
+  const pSaveMsg = document.getElementById('pSaveMsg');
+  const pTilesList = document.getElementById('pTilesList');
+
+  const pTileFormHead = document.getElementById('pTileFormHead');
+  const pTileForm = document.getElementById('pTileForm');
+  const ptSection = document.getElementById('ptSection');
+  const ptType = document.getElementById('ptType');
+  const ptEntityPickWrap = document.getElementById('ptEntityPickWrap');
+  const ptEntitySelect = document.getElementById('ptEntitySelect');
+  const ptEntityManualWrap = document.getElementById('ptEntityManualWrap');
+  const ptEntityId = document.getElementById('ptEntityId');
+  const ptName = document.getElementById('ptName');
+  const ptIcon = document.getElementById('ptIcon');
+  const ptConfirm = document.getElementById('ptConfirm');
+  const ptFormMsg = document.getElementById('ptFormMsg');
+  const ptSubmitBtn = document.getElementById('ptSubmitBtn');
+  const ptCancelBtn = document.getElementById('ptCancelBtn');
+
+  function formatTs(ms) {
+    if (!ms) return '-';
+    try {
+      return new Date(ms).toLocaleString();
+    } catch {
+      return '-';
+    }
+  }
+
+  function makeSlug(label, existing) {
+    let base = String(label || 'tab')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 16) || 'tab';
+    let id = base;
+    let n = 2;
+    const used = new Set(existing.map((s) => s.id));
+    while (used.has(id)) {
+      id = base.slice(0, 12) + '_' + n;
+      n++;
+    }
+    return id;
+  }
+
+  function makeTileId(existing) {
+    const used = new Set(existing.map((x) => x.id));
+    let id = '';
+    do {
+      id = 't_' + Math.random().toString(36).slice(2, 9);
+    } while (used.has(id));
+    return id;
+  }
+
+  function renderPanelDevices() {
+    pDevicesList.replaceChildren();
+    if (!state.panelDevices || state.panelDevices.length === 0) {
+      pDevicesList.appendChild(el('p', 'muted', t('admin.panelNoDevices')));
+      return;
+    }
+    state.panelDevices.forEach((dev) => {
+      const row = el('div', 'panel-row');
+      const info = el('div', 'panel-row-info');
+      info.appendChild(el('div', 'panel-row-title', dev.name));
+      info.appendChild(el('div', 'panel-row-sub', t('admin.panelLastSeen', {
+        time: formatTs(dev.lastSeenAt),
+        ip: dev.lastIp || '-'
+      })));
+      row.appendChild(info);
+
+      const revBtn = el('button', 'btn-danger', t('admin.panelRevoke'));
+      revBtn.type = 'button';
+      revBtn.addEventListener('click', async () => {
+        revBtn.disabled = true;
+        pPairMsg.hidden = true;
+        try {
+          const res = await apiRequest('/api/admin/panel/devices/' + encodeURIComponent(dev.id), 'DELETE');
+          state.panelDevices = res.devices || [];
+          renderPanelDevices();
+          showFormMsg(pPairMsg, true, t('admin.panelRevoked'));
+        } catch (err) {
+          showFormMsg(pPairMsg, false, err.message);
+          revBtn.disabled = false;
+        }
+      });
+      row.appendChild(revBtn);
+      pDevicesList.appendChild(row);
+    });
+  }
+
+  function renderPanelSections() {
+    pSectionsList.replaceChildren();
+    const secs = state.panelConfig?.sections || [];
+    secs.forEach((sec, idx) => {
+      const row = el('div', 'panel-row');
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.maxLength = 24;
+      inp.className = 'panel-sec-input';
+      inp.value = sec.label;
+      inp.addEventListener('input', () => {
+        sec.label = inp.value;
+        populateTileSectionSelect();
+      });
+      row.appendChild(inp);
+
+      const delBtn = el('button', 'btn-danger', '✕');
+      delBtn.type = 'button';
+      delBtn.disabled = secs.length <= 1;
+      delBtn.addEventListener('click', () => {
+        if (secs.length <= 1) return;
+        const removedId = sec.id;
+        secs.splice(idx, 1);
+        const fallbackId = secs[0].id;
+        (state.panelConfig.tiles || []).forEach((tile) => {
+          if (tile.section === removedId) tile.section = fallbackId;
+        });
+        renderPanelSections();
+        renderPanelTiles();
+        showFormMsg(pSaveMsg, true, t('admin.panelUnsavedHint'));
+      });
+      row.appendChild(delBtn);
+      pSectionsList.appendChild(row);
+    });
+    populateTileSectionSelect();
+  }
+
+  function populateTileSectionSelect() {
+    const prev = ptSection.value;
+    ptSection.replaceChildren();
+    const secs = state.panelConfig?.sections || [];
+    secs.forEach((sec) => {
+      const opt = document.createElement('option');
+      opt.value = sec.id;
+      opt.textContent = sec.label || sec.id;
+      ptSection.appendChild(opt);
+    });
+    if (secs.some((s) => s.id === prev)) {
+      ptSection.value = prev;
+    }
+  }
+
+  function populateEntityPicker() {
+    const type = ptType.value;
+    const isAllLights = type === 'all_lights_off';
+    ptEntityPickWrap.hidden = isAllLights;
+    ptEntityManualWrap.hidden = isAllLights;
+    if (isAllLights) {
+      ptEntityId.value = 'all';
+      return;
+    }
+    const domain = PANEL_DOMAIN_FOR_TYPE[type] || '';
+    const list = state.panelEntities[domain] || [];
+    const curVal = ptEntityId.value.trim();
+
+    ptEntitySelect.replaceChildren();
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = t('admin.panelTileEntityNone');
+    ptEntitySelect.appendChild(defOpt);
+
+    list.forEach((item) => {
+      const opt = document.createElement('option');
+      opt.value = item.entityId;
+      opt.textContent = item.name + ' (' + item.entityId + ')';
+      opt.dataset.friendlyName = item.name;
+      ptEntitySelect.appendChild(opt);
+    });
+
+    if (list.some((x) => x.entityId === curVal)) {
+      ptEntitySelect.value = curVal;
+    } else {
+      ptEntitySelect.value = '';
+    }
+    ptEntityId.placeholder = domain + '.example';
+  }
+
+  function resetTileForm() {
+    state.editingTileIndex = -1;
+    pTileFormHead.textContent = t('admin.panelAddTileHead');
+    ptSubmitBtn.textContent = t('admin.panelTileAddBtn');
+    ptCancelBtn.hidden = true;
+    ptFormMsg.hidden = true;
+    ptType.value = 'light';
+    ptEntityId.value = '';
+    ptName.value = '';
+    ptIcon.value = PANEL_DEFAULT_ICON.light;
+    ptConfirm.checked = false;
+    populateTileSectionSelect();
+    populateEntityPicker();
+  }
+
+  function renderPanelTiles() {
+    pTilesList.replaceChildren();
+    const tiles = state.panelConfig?.tiles || [];
+    const secMap = new Map((state.panelConfig?.sections || []).map((s) => [s.id, s.label]));
+    if (tiles.length === 0) {
+      pTilesList.appendChild(el('p', 'muted', t('admin.panelNoTiles')));
+      return;
+    }
+    tiles.forEach((tile, idx) => {
+      const row = el('div', 'panel-row');
+      const info = el('div', 'panel-row-info');
+      const titleLine = (tile.icon ? tile.icon + ' ' : '') + tile.name;
+      info.appendChild(el('div', 'panel-row-title', titleLine));
+
+      const parts = [
+        secMap.get(tile.section) || tile.section,
+        tile.type,
+        tile.entityId
+      ];
+      if (tile.confirm) parts.push('[' + t('admin.panelTileConfirmBadge') + ']');
+      info.appendChild(el('div', 'panel-row-sub', parts.join(' · ')));
+      row.appendChild(info);
+
+      const btns = el('div', 'btn-group');
+      const upBtn = el('button', 'btn-muted', '↑');
+      upBtn.type = 'button';
+      upBtn.disabled = idx === 0;
+      upBtn.addEventListener('click', () => {
+        const tmp = tiles[idx - 1];
+        tiles[idx - 1] = tiles[idx];
+        tiles[idx] = tmp;
+        renderPanelTiles();
+        showFormMsg(pSaveMsg, true, t('admin.panelUnsavedHint'));
+      });
+
+      const dnBtn = el('button', 'btn-muted', '↓');
+      dnBtn.type = 'button';
+      dnBtn.disabled = idx === tiles.length - 1;
+      dnBtn.addEventListener('click', () => {
+        const tmp = tiles[idx + 1];
+        tiles[idx + 1] = tiles[idx];
+        tiles[idx] = tmp;
+        renderPanelTiles();
+        showFormMsg(pSaveMsg, true, t('admin.panelUnsavedHint'));
+      });
+
+      const editBtn = el('button', 'btn-muted', '✎');
+      editBtn.type = 'button';
+      editBtn.addEventListener('click', () => {
+        state.editingTileIndex = idx;
+        pTileFormHead.textContent = t('admin.panelEditTileHead');
+        ptSubmitBtn.textContent = t('admin.panelTileUpdateBtn');
+        ptCancelBtn.hidden = false;
+        ptFormMsg.hidden = true;
+        ptSection.value = tile.section;
+        ptType.value = tile.type;
+        ptEntityId.value = tile.entityId || '';
+        ptName.value = tile.name || '';
+        ptIcon.value = tile.icon || '';
+        ptConfirm.checked = Boolean(tile.confirm);
+        populateEntityPicker();
+      });
+
+      const delBtn = el('button', 'btn-danger', '✕');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => {
+        tiles.splice(idx, 1);
+        if (state.editingTileIndex === idx) resetTileForm();
+        else if (state.editingTileIndex > idx) state.editingTileIndex--;
+        renderPanelTiles();
+        showFormMsg(pSaveMsg, true, t('admin.panelUnsavedHint'));
+      });
+
+      btns.appendChild(upBtn);
+      btns.appendChild(dnBtn);
+      btns.appendChild(editBtn);
+      btns.appendChild(delBtn);
+      row.appendChild(btns);
+      pTilesList.appendChild(row);
+    });
+  }
+
+  function renderPanelAll() {
+    if (!state.panelConfig) return;
+    pTitle.value = state.panelConfig.title || '';
+    pAllowTailscale.checked = Boolean(state.panelConfig.allowTailscale);
+    renderPanelDevices();
+    renderPanelSections();
+    renderPanelTiles();
+    populateEntityPicker();
+  }
+
+  async function loadPanelAdmin() {
+    try {
+      const data = await apiRequest('/api/admin/panel', 'GET');
+      state.panelConfig = data.config;
+      state.panelDevices = data.devices || [];
+      state.panelEntities = data.entities || {};
+      renderPanelAll();
+      resetTileForm();
+    } catch (err) {
+      showFormMsg(pSaveMsg, false, err.message);
+    }
+  }
+
+  document.getElementById('panelPairForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    pPairMsg.hidden = true;
+    const name = pNewDeviceName.value.trim();
+    if (!name) return;
+    pCreateCodeBtn.disabled = true;
+    try {
+      const res = await apiRequest('/api/admin/panel/pair', 'POST', { name });
+      const raw = String(res.code || '');
+      pCodeDigits.textContent = raw.slice(0, 4) + ' ' + raw.slice(4, 8);
+      pCodeMeta.textContent = t('admin.panelCodeMeta');
+      pCodeResult.hidden = false;
+      pNewDeviceName.value = '';
+      state.panelDevices = res.devices || state.panelDevices;
+      renderPanelDevices();
+    } catch (err) {
+      showFormMsg(pPairMsg, false, err.message);
+    } finally {
+      pCreateCodeBtn.disabled = false;
+    }
+  });
+
+  pAddSecBtn.addEventListener('click', () => {
+    if (!state.panelConfig) return;
+    const label = pNewSecLabel.value.trim();
+    if (!label || state.panelConfig.sections.length >= 6) return;
+    state.panelConfig.sections.push({
+      id: makeSlug(label, state.panelConfig.sections),
+      label
+    });
+    pNewSecLabel.value = '';
+    renderPanelSections();
+    showFormMsg(pSaveMsg, true, t('admin.panelUnsavedHint'));
+  });
+
+  ptType.addEventListener('change', () => {
+    const defIcon = PANEL_DEFAULT_ICON[ptType.value] || '◎';
+    if (!ptIcon.value.trim() || Object.values(PANEL_DEFAULT_ICON).includes(ptIcon.value.trim())) {
+      ptIcon.value = defIcon;
+    }
+    if (ptType.value !== 'all_lights_off' && ptEntityId.value === 'all') {
+      ptEntityId.value = '';
+    }
+    if (ptType.value === 'lock' || ptType.value === 'all_lights_off') {
+      ptConfirm.checked = true;
+    }
+    populateEntityPicker();
+  });
+
+  ptEntitySelect.addEventListener('change', () => {
+    const val = ptEntitySelect.value;
+    if (!val) return;
+    ptEntityId.value = val;
+    const opt = ptEntitySelect.options[ptEntitySelect.selectedIndex];
+    if (!ptName.value.trim() && opt && opt.dataset.friendlyName) {
+      ptName.value = opt.dataset.friendlyName.slice(0, 40);
+    }
+  });
+
+  ptCancelBtn.addEventListener('click', resetTileForm);
+
+  pTileForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ptFormMsg.hidden = true;
+    if (!state.panelConfig) return;
+
+    const type = ptType.value;
+    const section = ptSection.value || state.panelConfig.sections[0]?.id || 'main';
+    const name = ptName.value.trim();
+    const icon = ptIcon.value.trim() || PANEL_DEFAULT_ICON[type] || '◎';
+    const confirm = ptConfirm.checked;
+    const entityId = type === 'all_lights_off' ? 'all' : ptEntityId.value.trim();
+
+    if (!name) {
+      showFormMsg(ptFormMsg, false, t('admin.panelNeedName'));
+      return;
+    }
+    if (type !== 'all_lights_off') {
+      const dom = PANEL_DOMAIN_FOR_TYPE[type];
+      if (!entityId.startsWith(dom + '.')) {
+        showFormMsg(ptFormMsg, false, t('admin.panelNeedEntity') + ' (' + dom + '.*)');
+        return;
+      }
+    }
+
+    const tiles = state.panelConfig.tiles;
+    if (state.editingTileIndex >= 0 && tiles[state.editingTileIndex]) {
+      tiles[state.editingTileIndex] = {
+        id: tiles[state.editingTileIndex].id,
+        section,
+        type,
+        name,
+        entityId,
+        icon,
+        confirm
+      };
+    } else {
+      tiles.push({
+        id: makeTileId(tiles),
+        section,
+        type,
+        name,
+        entityId,
+        icon,
+        confirm
+      });
+    }
+    renderPanelTiles();
+    resetTileForm();
+    showFormMsg(pSaveMsg, true, t('admin.panelUnsavedHint'));
+  });
+
+  pSaveAllBtn.addEventListener('click', async () => {
+    if (!state.panelConfig) return;
+    pSaveMsg.hidden = true;
+    pSaveAllBtn.disabled = true;
+    try {
+      const payload = {
+        version: 1,
+        title: pTitle.value.trim() || 'Wall Panel',
+        allowTailscale: pAllowTailscale.checked,
+        sections: state.panelConfig.sections.map((s) => ({
+          id: s.id,
+          label: String(s.label || s.id).trim() || s.id
+        })),
+        tiles: state.panelConfig.tiles
+      };
+      const res = await apiRequest('/api/admin/panel', 'PUT', payload);
+      state.panelConfig = res.config;
+      renderPanelAll();
+      showFormMsg(pSaveMsg, true, t('admin.panelSaved'));
+      showToast('OK');
+    } catch (err) {
+      showFormMsg(pSaveMsg, false, err.message);
+    } finally {
+      pSaveAllBtn.disabled = false;
     }
   });
 

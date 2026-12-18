@@ -25,6 +25,7 @@
 
     <nav class="tabs" aria-label="Admin sections">
       <button class="tab-btn active" type="button" data-tab="services" data-i18n="admin.tabServices">Services</button>
+      <button class="tab-btn" type="button" data-tab="panel" data-i18n="admin.tabPanel">Panel</button>
       <button class="tab-btn" type="button" data-tab="general" data-i18n="admin.tabGeneral">General</button>
       <button class="tab-btn" type="button" data-tab="account" data-i18n="admin.tabAccount">Account &amp; sessions</button>
       <button class="tab-btn" type="button" data-tab="backup" data-i18n="admin.tabBackup">Backup</button>
@@ -38,6 +39,114 @@
       <div class="svc-grid" id="svcList">
         <div class="muted" data-i18n="nav.loading">loading …</div>
       </div>
+    </section>
+
+    <!-- Section 1b: Wall Panel -->
+    <section class="tab-panel" id="tab-panel" hidden>
+      <div class="intro-bar panel-intro">
+        <span data-i18n="admin.panelBanner">Wall panel at /panel is LAN-only and works on older tablets (iPad 4 / Safari 10). Only entities listed below can be controlled.</span>
+        <a class="btn-muted panel-open-link" href="/panel" target="_blank" rel="noopener" data-i18n="admin.panelOpenLink">Open /panel ↗</a>
+      </div>
+
+      <div class="grid-2 panel-top-grid">
+        <article class="card">
+          <div class="card-head" data-i18n="admin.panelPairHead">Pair new panel</div>
+          <div class="form-stack">
+            <form id="panelPairForm" class="secret-inputs" novalidate>
+              <input id="pNewDeviceName" type="text" maxlength="40" placeholder="Hallway tablet" data-i18n-placeholder="admin.panelDevicePh" required>
+              <button class="btn-primary" id="pCreateCodeBtn" type="submit" data-i18n="admin.panelCreateCode">+ Create code</button>
+            </form>
+            <div id="pCodeResult" class="pair-code-box" hidden>
+              <div class="pair-code-num" id="pCodeDigits"></div>
+              <div class="muted" id="pCodeMeta"></div>
+            </div>
+            <div class="form-msg" id="pPairMsg" hidden></div>
+            <div class="sub-head" data-i18n="admin.panelDevicesHead">Paired devices</div>
+            <div id="pDevicesList" class="panel-list"></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head" data-i18n="admin.panelCfgHead">Panel settings &amp; tabs</div>
+          <div class="form-stack">
+            <div class="field">
+              <label for="pTitle" data-i18n="admin.panelTitleLbl">Panel title</label>
+              <input id="pTitle" type="text" maxlength="40" required>
+            </div>
+            <label class="toggle-lbl panel-check">
+              <input id="pAllowTailscale" type="checkbox">
+              <span data-i18n="admin.panelAllowTs">Allow Tailscale (100.64.0.0/10) in addition to LAN</span>
+            </label>
+            <div class="sub-head" data-i18n="admin.panelSectionsHead">Sections (tabs)</div>
+            <div id="pSectionsList" class="panel-list"></div>
+            <div class="secret-inputs">
+              <input id="pNewSecLabel" type="text" maxlength="24" placeholder="New tab name" data-i18n-placeholder="admin.panelNewSecPh">
+              <button class="btn-muted" id="pAddSecBtn" type="button" data-i18n="admin.panelAddSec">+ Add tab</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card panel-tiles-card">
+        <div class="card-head">
+          <span data-i18n="admin.panelTilesHead">Panel controls (allowlist)</span>
+          <button class="btn-primary" id="pSaveAllBtn" type="button" data-i18n="admin.panelSaveAll">Save panel config</button>
+        </div>
+        <div class="form-stack">
+          <div class="form-msg" id="pSaveMsg" hidden></div>
+          <div id="pTilesList" class="panel-list"></div>
+
+          <div class="tile-editor">
+            <div class="sub-head" id="pTileFormHead" data-i18n="admin.panelAddTileHead">Add control</div>
+            <form id="pTileForm" class="form-grid" novalidate>
+              <div class="field">
+                <label for="ptSection" data-i18n="admin.panelTileSection">Tab / section</label>
+                <select id="ptSection"></select>
+              </div>
+              <div class="field">
+                <label for="ptType" data-i18n="admin.panelTileType">Control type</label>
+                <select id="ptType">
+                  <option value="alarm" data-i18n="admin.ptAlarm">Alarm (alarm_control_panel)</option>
+                  <option value="lock" data-i18n="admin.ptLock">Lock (lock)</option>
+                  <option value="all_lights_off" data-i18n="admin.ptAllLights">All lights off</option>
+                  <option value="light" data-i18n="admin.ptLight">Light with dimmer (light)</option>
+                  <option value="input_boolean" data-i18n="admin.ptBoolean">Mode switch (input_boolean)</option>
+                  <option value="button" data-i18n="admin.ptButton">Button (button)</option>
+                  <option value="script" data-i18n="admin.ptScript">Script / playlist (script)</option>
+                  <option value="media_player" data-i18n="admin.ptMedia">Media player (media_player)</option>
+                </select>
+              </div>
+              <div class="field" id="ptEntityPickWrap">
+                <label for="ptEntitySelect" data-i18n="admin.panelTileEntityPick">Pick from Home Assistant</label>
+                <select id="ptEntitySelect"></select>
+              </div>
+              <div class="field" id="ptEntityManualWrap">
+                <label for="ptEntityId" data-i18n="admin.panelTileEntityId">Entity ID</label>
+                <input id="ptEntityId" type="text" maxlength="100" placeholder="light.living_room">
+              </div>
+              <div class="field">
+                <label for="ptName" data-i18n="admin.panelTileName">Button label</label>
+                <input id="ptName" type="text" maxlength="40" required>
+              </div>
+              <div class="field">
+                <label for="ptIcon" data-i18n="admin.panelTileIcon">Symbol (1–4 chars)</label>
+                <input id="ptIcon" type="text" maxlength="4" placeholder="☀">
+              </div>
+              <label class="toggle-lbl panel-check full-span">
+                <input id="ptConfirm" type="checkbox">
+                <span data-i18n="admin.panelTileConfirm">Ask “Are you sure?” before running</span>
+              </label>
+              <div class="form-msg" id="ptFormMsg" hidden></div>
+              <div class="form-actions">
+                <div class="btn-group">
+                  <button class="btn-primary" id="ptSubmitBtn" type="submit" data-i18n="admin.panelTileAddBtn">+ Add control</button>
+                  <button class="btn-muted" id="ptCancelBtn" type="button" hidden data-i18n="admin.panelTileCancelBtn">Cancel edit</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </article>
     </section>
 
     <!-- Section 2: General -->

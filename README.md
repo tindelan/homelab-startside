@@ -23,6 +23,7 @@ A self-hosted, terminal-style start page for your homelab. Think `tmux` + `htop`
   - Server: CPU, RAM, disk and uptime
   - Electricity price (Norwegian zones NO1–NO5, via hvakosterstrommen.no)
   - Weather forecast (MET Norway / Yr)
+- **Wall panel** (`/panel`) for old tablets. It works on an iPad 4 (iOS 10, Safari 10) and covers: alarm (Alarmo) with an on-screen keypad, locks, all lights off, toggles, a media player, scripts, buttons and lights. Pair a device once with a one-time code from the admin page. It is LAN only and runs actions from a server-side allowlist.
 - **Admin page** for all settings. API keys are write-only: once saved, they are never sent back to the browser.
 - **English and Norwegian.**
 - **Zero npm dependencies.** Plain Node.js 24 in a small, read-only container.
@@ -107,6 +108,7 @@ Public domain ([The Unlicense](LICENSE)). Do whatever you want with it.
 En selvhostet startside for hjemmeserveren, med terminal-utseende:
 
 - **Sidemeny:** dine egne lenker.
+- **Veggpanel** (`/panel`) for gamle nettbrett, for eksempel en iPad 4: alarm, lys, låser og musikk.
 - **Live-kort:** Home Assistant, Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Portainer og mer.
 - **Strøm og vær:** strømpris (NO1–NO5) og værmelding fra Yr.
 

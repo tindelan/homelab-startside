@@ -217,7 +217,8 @@ select:focus-visible {
 }
 
 .field input,
-.field select {
+.field select,
+.secret-inputs input {
   width: 100%;
   padding: 7px 10px;
   border-radius: 4px;
@@ -230,7 +231,8 @@ select:focus-visible {
 }
 
 .field input:focus,
-.field select:focus { border-color: var(--cyan); }
+.field select:focus,
+.secret-inputs input:focus { border-color: var(--cyan); }
 
 .secret-row {
   display: flex;
@@ -346,6 +348,122 @@ button:disabled { opacity: 0.45; cursor: default; }
   color: var(--text);
   font-family: var(--mono);
   font-size: 0.78rem;
+}
+
+.panel-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.panel-open-link {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.panel-top-grid {
+  margin-bottom: 12px;
+}
+
+.panel-tiles-card {
+  margin-top: 12px;
+}
+
+.pair-code-box {
+  background: #080710;
+  border: 1px solid var(--cyan);
+  border-radius: 4px;
+  padding: 12px;
+  text-align: center;
+}
+
+.pair-code-num {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+
+.sub-head {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--purple);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 4px;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #0d0b18;
+  border: 1px solid var(--border);
+}
+
+.panel-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.panel-row-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.panel-row-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.panel-sec-input {
+  flex: 1;
+  min-width: 120px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #080710;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 16px;
+}
+
+.panel-check {
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.full-span {
+  grid-column: 1 / -1;
+}
+
+.tile-editor {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+
+.tile-editor .form-grid {
+  padding: 8px 0 0 0;
 }
 
 @media (max-width: 820px) {

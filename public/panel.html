@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Panel">
+  <meta name="theme-color" content="#0a0912">
+  <title>Wall Panel</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/panel-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+  <!-- Disconnected / Offline banner -->
+  <div id="offlineBanner" class="offline-banner is-hidden" role="alert">
+    <span class="offline-icon">!</span>
+    <span id="offlineText">DISCONNECTED</span>
+  </div>
+
+  <!-- Toast feedback banner -->
+  <div id="toastBar" class="toast-bar is-hidden" role="status"></div>
+
+  <!-- View 1: Pairing screen (shown until paired or logged in as admin) -->
+  <main id="pairView" class="pair-view is-hidden">
+    <div class="pair-card">
+      <div class="pair-head">
+        <span class="prompt-tag">&gt;_</span>
+        <span id="pairTitle">PAIR WALL PANEL</span>
+      </div>
+      <p id="pairHint" class="pair-hint">Enter the 8-digit pairing code created in Admin &rarr; Panel.</p>
+      <div id="pairCodeDisplay" class="code-display" aria-label="Pairing code">_ _ _ _ &nbsp; _ _ _ _</div>
+      <div id="pairError" class="modal-err is-hidden" role="alert"></div>
+      <div id="pairKeypad" class="keypad">
+        <div class="keypad-row">
+          <button type="button" class="kp-btn" data-digit="1">1</button>
+          <button type="button" class="kp-btn" data-digit="2">2</button>
+          <button type="button" class="kp-btn" data-digit="3">3</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="kp-btn" data-digit="4">4</button>
+          <button type="button" class="kp-btn" data-digit="5">5</button>
+          <button type="button" class="kp-btn" data-digit="6">6</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="kp-btn" data-digit="7">7</button>
+          <button type="button" class="kp-btn" data-digit="8">8</button>
+          <button type="button" class="kp-btn" data-digit="9">9</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="kp-btn kp-muted" id="pairClearBtn">C</button>
+          <button type="button" class="kp-btn" data-digit="0">0</button>
+          <button type="button" class="kp-btn kp-muted" id="pairBackBtn">&larr;</button>
+        </div>
+      </div>
+      <div class="pair-actions">
+        <button type="button" class="btn-big btn-cyan" id="pairSubmitBtn">Connect</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- View 2: Main Wall Panel -->
+  <div id="panelView" class="panel-view is-hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-mark">&gt;_</span>
+        <h1 id="panelTitle" class="panel-title">Wall Panel</h1>
+      </div>
+      <nav id="sectionTabs" class="section-tabs" aria-label="Sections"></nav>
+      <div class="topbar-right">
+        <span id="connDot" class="conn-dot conn-ok" title="Status"></span>
+        <span id="clockText" class="clock-text">--:--</span>
+      </div>
+    </header>
+
+    <main id="tileArea" class="tile-area"></main>
+  </div>
+
+  <!-- Modal 1: Alarm Keypad -->
+  <div id="alarmModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="alarmModalTitle" class="modal-title">Alarm code</span>
+        <button type="button" class="modal-close" id="alarmCancelTop">&times;</button>
+      </div>
+      <div id="alarmTargetBadge" class="alarm-target"></div>
+      <div id="alarmCodeDisplay" class="code-display" aria-label="Alarm code">_ _ _ _</div>
+      <div id="alarmError" class="modal-err is-hidden" role="alert"></div>
+      <div id="alarmKeypad" class="keypad">
+        <div class="keypad-row">
+          <button type="button" class="kp-btn" data-adigit="1">1</button>
+          <button type="button" class="kp-btn" data-adigit="2">2</button>
+          <button type="button" class="kp-btn" data-adigit="3">3</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="kp-btn" data-adigit="4">4</button>
+          <button type="button" class="kp-btn" data-adigit="5">5</button>
+          <button type="button" class="kp-btn" data-adigit="6">6</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="kp-btn" data-adigit="7">7</button>
+          <button type="button" class="kp-btn" data-adigit="8">8</button>
+          <button type="button" class="kp-btn" data-adigit="9">9</button>
+        </div>
+        <div class="keypad-row">
+          <button type="button" class="kp-btn kp-muted" id="alarmBackBtn">&larr;</button>
+          <button type="button" class="kp-btn" data-adigit="0">0</button>
+          <button type="button" class="kp-btn kp-ok" id="alarmOkBtn">OK</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-big btn-muted" id="alarmCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Confirmation ("Are you sure?") -->
+  <div id="confirmModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-confirm">
+      <div id="confirmTitle" class="confirm-title">Are you sure?</div>
+      <div id="confirmDesc" class="confirm-desc"></div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-big btn-muted confirm-btn" id="confirmNoBtn">No</button>
+        <button type="button" class="btn-big btn-danger confirm-btn" id="confirmYesBtn">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/panel.js"></script>
+</body>
+</html>

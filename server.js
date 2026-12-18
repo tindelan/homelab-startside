@@ -6,6 +6,7 @@ import {
   applySecurityHeaders,
   getClientIp,
   readJsonBody,
+  safeEqual,
   sendJson,
   sendRedirect,
   verifySameOrigin
@@ -65,6 +66,23 @@ import {
   updateGeneralSettings,
   updateServiceSettings
 } from './lib/settings.js';
+import {
+  checkPairRateLimit,
+  claimPairingCode,
+  clearPanelCookie,
+  createPairingCode,
+  destroyPanelSession,
+  executePanelAction,
+  getPanelHaEntities,
+  getPanelSessionFromRequest,
+  getPanelStatePayload,
+  isAllowedPanelIp,
+  listPairedPanels,
+  loadPanelConfig,
+  revokePairedPanel,
+  savePanelConfig,
+  setPanelCookie
+} from './lib/panel.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -75,10 +93,12 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png'
 };
 
 const PUBLIC_FILES = new Set(['login.html', 'setup.html', 'login.css', 'login.js', 'i18n.js', 'favicon.svg', 'i18n/en.json', 'i18n/no.json']);
+const PANEL_FILES = new Set(['panel.html', 'panel.css', 'panel.js', 'panel-icon.png']);
 const AUTH_FILES = new Set(['index.html', 'app.css', 'app.js', 'admin.html', 'admin.css', 'admin.js']);
 
 function serveStatic(req, res, filename, { noStore = true } = {}) {
@@ -235,7 +255,8 @@ async function handleAdminApi(req, res, method, pathname, session) {
         exportedAt: new Date().toISOString(),
         ...getExportableSettings(),
         links: getLinksPayload().groups,
-        ha: loadHaConfig()
+        ha: loadHaConfig(),
+        panel: loadPanelConfig()
       };
       auditLog(session.username, 'export_backup', { groups: payload.links.length });
       return sendJson(res, 200, payload, {
@@ -254,23 +275,186 @@ async function handleAdminApi(req, res, method, pathname, session) {
       if (body.ha !== undefined) {
         saveHaConfig(body.ha);
       }
+      if (body.panel !== undefined) {
+        savePanelConfig(body.panel, session.username);
+      }
       invalidateAllWidgetCache();
       auditLog(session.username, 'import_backup', {
         hasGeneral: Boolean(body.general),
         hasServices: Boolean(body.services),
         hasLinks: Array.isArray(body.links),
-        hasHa: Boolean(body.ha)
+        hasHa: Boolean(body.ha),
+        hasPanel: Boolean(body.panel)
       });
       return sendJson(res, 200, { ok: true, settings: getAdminSettingsForClient(countActiveSessions()) });
     }
 
+    if (pathname === '/api/admin/panel') {
+      if (method === 'GET') {
+        const entities = await getPanelHaEntities();
+        return sendJson(res, 200, {
+          config: loadPanelConfig(),
+          ...listPairedPanels(),
+          entities
+        });
+      }
+      if (method === 'PUT') {
+        const body = await readJsonBody(req, 32768);
+        const config = savePanelConfig(body, session.username);
+        return sendJson(res, 200, { ok: true, config });
+      }
+      return sendJson(res, 405, { error: 'Metode ikke tillatt' });
+    }
+
+    if (pathname === '/api/admin/panel/pair' && method === 'POST') {
+      const body = await readJsonBody(req, 2048);
+      const created = createPairingCode(body.name, session.username);
+      return sendJson(res, 201, { ok: true, ...created, ...listPairedPanels() });
+    }
+
+    m = pathname.match(/^\/api\/admin\/panel\/devices\/([^/]+)$/);
+    if (m) {
+      if (method !== 'DELETE') return sendJson(res, 405, { error: 'Metode ikke tillatt' });
+      const panelId = decodeURIComponent(m[1]);
+      const lists = revokePairedPanel(panelId, session.username);
+      return sendJson(res, 200, { ok: true, ...lists });
+    }
+
     return sendJson(res, 404, { error: 'Ukjent admin-endepunkt' });
   } catch (err) {
+    if (err instanceof URIError) {
+      return sendJson(res, 400, { error: 'Ugyldig tegnkoding i adresse' });
+    }
     if (err && typeof err.statusCode === 'number') {
       return sendJson(res, err.statusCode, { error: err.message });
     }
     throw err;
   }
+}
+
+async function handlePanelRequest(req, res, method, pathname, adminSession) {
+  const ip = getClientIp(req);
+  const cfg = loadPanelConfig();
+  if (!isAllowedPanelIp(ip, cfg.allowTailscale)) {
+    return sendJson(res, 403, { error: 'Veggpanelet er kun tilgjengelig på lokalt nettverk' });
+  }
+
+  // Statiske panel-ressurser (bak LAN-sperre)
+  if (pathname === '/panel' && (method === 'GET' || method === 'HEAD')) {
+    return serveStatic(req, res, 'panel.html', { noStore: true });
+  }
+  if ((pathname === '/panel.css' || pathname === '/panel.js' || pathname === '/panel-icon.png') && (method === 'GET' || method === 'HEAD')) {
+    const file = pathname.slice(1);
+    if (PANEL_FILES.has(file)) {
+      return serveStatic(req, res, file, { noStore: file === 'panel.js' || file === 'panel.css' });
+    }
+  }
+
+  // Paring med 8-sifret engangskode (bak LAN-sperre + rate-limit)
+  if (pathname === '/api/panel/pair') {
+    if (method !== 'POST') return sendJson(res, 405, { error: 'Metode ikke tillatt' });
+    if (!verifySameOrigin(req)) return sendJson(res, 403, { error: 'Ugyldig opprinnelse' });
+    const rl = checkPairRateLimit(ip);
+    if (!rl.allowed) {
+      return sendJson(
+        res,
+        429,
+        { error: 'For mange feilforsøk. Vent litt og prøv igjen.' },
+        { 'Retry-After': String(rl.retryAfterSec) }
+      );
+    }
+    let body;
+    try {
+      body = await readJsonBody(req, 1024);
+    } catch (err) {
+      return sendJson(res, err.statusCode || 400, { error: err.message });
+    }
+    const result = claimPairingCode(body.code, ip);
+    if (!result.ok) {
+      return sendJson(res, 401, { error: 'Ugyldig eller utløpt paringskode' });
+    }
+    const lang = getEffectiveGeneral().language === 'no' ? 'no' : 'en';
+    setPanelCookie(res, result.rawToken, req);
+    return sendJson(res, 200, {
+      ok: true,
+      panelName: result.session.name,
+      csrfToken: result.session.csrfToken,
+      language: lang
+    });
+  }
+
+  // Autentisert panel-API: godtar enten begrenset panel-cookie ELLER vanlig admin-økt
+  const panelSession = getPanelSessionFromRequest(req, ip);
+  let actor = null;
+  if (panelSession) {
+    actor = {
+      kind: 'panel',
+      csrfToken: panelSession.csrfToken,
+      label: panelSession.name,
+      auditName: `panel:${panelSession.name}`,
+      rateKey: `pnl:${panelSession.id}`
+    };
+  } else if (adminSession) {
+    actor = {
+      kind: 'admin',
+      csrfToken: adminSession.csrfToken,
+      label: adminSession.username,
+      auditName: `admin:${adminSession.username}`,
+      rateKey: `adm:${ip}`
+    };
+  }
+
+  const panelLang = getEffectiveGeneral().language === 'no' ? 'no' : 'en';
+  if (!actor) {
+    return sendJson(res, 401, { error: 'Panelet er ikke paret', language: panelLang });
+  }
+
+  // CSRF-sjekk på alle endringer i panel-API
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    const hdr = req.headers['x-csrf-token'];
+    const csrfOk = typeof hdr === 'string' && safeEqual(hdr, actor.csrfToken);
+    if (!verifySameOrigin(req) || !csrfOk) {
+      return sendJson(res, 403, { error: 'Ugyldig sikkerhetstoken (CSRF)' });
+    }
+  }
+
+  if (pathname === '/api/panel/me' && method === 'GET') {
+    return sendJson(res, 200, {
+      ok: true,
+      kind: actor.kind,
+      panelName: actor.label,
+      csrfToken: actor.csrfToken,
+      language: panelLang
+    });
+  }
+
+  if (pathname === '/api/panel/state' && method === 'GET') {
+    return sendJson(res, 200, await getPanelStatePayload(actor));
+  }
+
+  if (pathname === '/api/panel/action' && method === 'POST') {
+    try {
+      const body = await readJsonBody(req, 4096);
+      const state = await executePanelAction(body, actor);
+      return sendJson(res, 200, state);
+    } catch (err) {
+      if (err && typeof err.statusCode === 'number') {
+        const extra = err.retryAfterSec ? { 'Retry-After': String(err.retryAfterSec) } : {};
+        return sendJson(res, err.statusCode, { error: err.message }, extra);
+      }
+      throw err;
+    }
+  }
+
+  if (pathname === '/api/panel/unpair' && method === 'POST') {
+    if (panelSession) {
+      destroyPanelSession(panelSession);
+    }
+    clearPanelCookie(res, req);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  return sendJson(res, 404, { error: 'Ukjent panel-endepunkt' });
 }
 
 async function handleRequest(req, res) {
@@ -294,6 +478,17 @@ async function handleRequest(req, res) {
   }
 
   const session = getSessionFromRequest(req);
+
+  // ---------- Veggpanel-ruter (/panel og /api/panel/* – egen LAN-sperre og begrenset cookie) ----------
+  if (
+    pathname === '/panel' ||
+    pathname === '/panel.css' ||
+    pathname === '/panel.js' ||
+    pathname === '/panel-icon.png' ||
+    pathname.startsWith('/api/panel/')
+  ) {
+    return handlePanelRequest(req, res, method, pathname, session);
+  }
 
   // ---------- Uautentiserte ruter (KUN login/oppsett-side og login-POST) ----------
   if (pathname === '/login' && (method === 'GET' || method === 'HEAD')) {
@@ -387,8 +582,8 @@ async function handleRequest(req, res) {
   if (pathname === '/api/health' && method === 'GET') {
     return sendJson(res, 200, {
       ok: true,
-      phase: 6,
-      version: '1.0.0',
+      phase: 7,
+      version: '1.1.0',
       uptimeSec: Math.floor(process.uptime())
     });
   }

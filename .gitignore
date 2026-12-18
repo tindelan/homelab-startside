@@ -18,3 +18,4 @@ node_modules/
 
 # local overrides
 docker-compose.override.yml
+PANEL-PLAN.md
